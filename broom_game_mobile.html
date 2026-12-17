@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>בעקבות המטאטא – גרסה לנייד</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #fdf6e9;
+      --card-paper: #fffdf8;
+      --storybook-plum: #5b3b75;
+      --storybook-gold: #e6a938;
+      --storybook-teal: #2e7d7b;
+      --storybook-coral: #d96b52;
+      --storybook-ink: #3c2f2f;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: 'Assistant', 'Rubik', sans-serif;
+      background-color: var(--bg-cream);
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(230, 169, 56, 0.14) 0%, transparent 28%),
+        radial-gradient(circle at 88% 12%, rgba(91, 59, 117, 0.11) 0%, transparent 30%);
+      color: var(--storybook-ink);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-title {
+      font-family: 'Rubik', 'Assistant', sans-serif;
+    }
+
+    .storybook-card {
+      background: var(--card-paper);
+      border: 2px solid #eadcc6;
+      box-shadow: 0 6px 16px rgba(60, 47, 47, 0.08);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .choice-btn {
+      background: #fffdf9;
+      border: 3px solid #e7d8c1;
+      box-shadow: 0 4px 0 #d9c5a7;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .choice-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #d9c5a7;
+    }
+
+    .choice-selected {
+      border-color: var(--storybook-plum) !important;
+      background: #f5effa !important;
+      box-shadow: 0 0 0 3px rgba(91, 59, 117, 0.2) !important;
+    }
+
+    .choice-correct {
+      border-color: #3d9970 !important;
+      background: #eefaf3 !important;
+      box-shadow: 0 4px 0 #2b7a57 !important;
+    }
+
+    .choice-wrong {
+      animation: gentleShake 0.4s ease;
+      border-color: #d96b52 !important;
+      background: #fff3f0 !important;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-in {
+      animation: popIn 0.22s ease-out forwards;
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: -12px;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      z-index: 60;
+      pointer-events: none;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105dvh) rotate(540deg);
+        opacity: 0.9;
+      }
+    }
+
+    .slot-box {
+      border: 2.5px dashed #cbb593;
+      background: #fbf4e6;
+      min-height: 82px;
+      transition: all 0.16s ease;
+    }
+
+    .slot-box.slot-active {
+      border-color: var(--storybook-plum);
+      background: #f3eafb;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-[100dvh]">
+
+  <!-- Compact Mobile-First Header -->
+  <header class="sticky top-0 z-40 bg-[#5b3b75]/95 backdrop-blur-sm text-white shadow-md border-b-4 border-[#e6a938]">
+    <div class="max-w-lg mx-auto px-3 py-2.5 flex items-center justify-between gap-2">
+      <button onclick="showMenu()" class="flex items-center gap-1.5 bg-white/15 active:bg-white/30 px-3 py-2 rounded-xl text-sm font-bold min-h-[44px]" aria-label="חזרה לתפריט">
+        <span class="text-base">⌂</span>
+        <span>תפריט</span>
+      </button>
+
+      <div class="text-center flex-1 min-w-0">
+        <h1 class="font-title text-base font-bold truncate">בעקבות המטאטא</h1>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1 bg-white/15 px-2.5 py-2 rounded-xl text-xs font-bold min-h-[44px]">
+          <span>⭐</span><span id="starsCount">0</span>/5
+        </div>
+        <button id="soundToggle" onclick="toggleSound()" class="bg-[#e6a938] text-[#3c2f2f] px-2.5 py-2 rounded-xl text-base font-bold shadow min-h-[44px] min-w-[44px]" aria-label="השתק או הפעל קול">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Subtle Hebrew TTS Notice -->
+  <div id="ttsNotice" class="hidden max-w-lg mx-auto mt-2 px-3 w-full">
+    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3 py-1.5 text-xs text-center">
+      במכשיר זה לא נמצא קול בעברית. אפשר להקריא את ההוראות בקול.
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main id="app" class="flex-1 max-w-lg w-full mx-auto px-3 py-4 pb-10"></main>
+
+  <footer class="text-center text-[11px] text-stone-500 py-3 px-3">
+    גרסה מותאמת לנייד • בהשראת "טרמפ על מטאטא" • גילאי 3–6
+  </footer>
+
+  <script>
+    /* =======================
+       STORYBOOK SVG ILLUSTRATIONS
+       ======================= */
+    const ART = {
+      witchBroom: () => `
+        <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f7ecff"/>
+              <stop offset="100%" stop-color="#fce9c8"/>
+            </linearGradient>
+          </defs>
+          <rect width="120" height="90" rx="18" fill="url(#skyGrad)"/>
+          <circle cx="96" cy="22" r="10" fill="#f2c94c" opacity="0.9"/>
+          <path d="M18 58 L98 46" stroke="#8b5a2b" stroke-width="6" stroke-linecap="round"/>
+          <path d="M92 47 L112 37 L115 54 L94 52 Z" fill="#d9a441" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M40 32 Q55 10 68 30 Z" fill="#4a3163" stroke="#2d1d3d" stroke-width="2"/>
+          <ellipse cx="54" cy="32" rx="18" ry="4.5" fill="#4a3163" stroke="#2d1d3d" stroke-width="2"/>
+          <circle cx="55" cy="40" r="9" fill="#f8d8c0" stroke="#7c5643" stroke-width="1.5"/>
+          <path d="M42 49 Q55 44 68 52 L60 66 L36 62 Z" fill="#6b3fa0" stroke="#2d1d3d" stroke-width="2"/>
+          <circle cx="52" cy="39" r="1.4" fill="#2d1d3d"/>
+          <circle cx="58" cy="39" r="1.4" fill="#2d1d3d"/>
+          <path d="M52 43 Q55 46 58 43" fill="none" stroke="#9e5a47" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>`,
+      cat: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#f3ecf8"/>
+          <path d="M30 42 L26 20 L44 33 Z" fill="#3a3340"/>
+          <path d="M70 42 L74 20 L56 33 Z" fill="#3a3340"/>
+          <circle cx="50" cy="54" r="24" fill="#3a3340"/>
+          <circle cx="41" cy="50" r="4.5" fill="#f2c94c"/>
+          <circle cx="59" cy="50" r="4.5" fill="#f2c94c"/>
+          <circle cx="41" cy="50" r="2" fill="#1e1a22"/>
+          <circle cx="59" cy="50" r="2" fill="#1e1a22"/>
+          <path d="M47 58 L53 58 L50 62 Z" fill="#e89a9a"/>
+          <path d="M30 58 L16 55 M30 62 L18 65 M70 58 L84 55 M70 62 L82 65" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+        </svg>`,
+      dog: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#fdf1e1"/>
+          <ellipse cx="26" cy="50" rx="11" ry="20" transform="rotate(18 26 50)" fill="#a66e38"/>
+          <ellipse cx="74" cy="50" rx="11" ry="20" transform="rotate(-18 74 50)" fill="#a66e38"/>
+          <circle cx="50" cy="54" r="24" fill="#d9a066"/>
+          <ellipse cx="50" cy="63" rx="12" ry="9" fill="#f5e1c8"/>
+          <circle cx="42" cy="48" r="3.2" fill="#2e2016"/>
+          <circle cx="58" cy="48" r="3.2" fill="#2e2016"/>
+          <ellipse cx="50" cy="59" rx="4.5" ry="3" fill="#2e2016"/>
+          <path d="M45 66 Q50 71 55 66" fill="none" stroke="#8b4d2b" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+      bird: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#e6f6f2"/>
+          <ellipse cx="52" cy="56" rx="24" ry="20" fill="#46a58d"/>
+          <ellipse cx="44" cy="60" rx="13" ry="11" fill="#8fd3be"/>
+          <path d="M72 48 L88 53 L72 58 Z" fill="#f2b035"/>
+          <circle cx="62" cy="48" r="3.5" fill="#1f2d29"/>
+          <circle cx="63" cy="47" r="1.2" fill="#fff"/>
+          <path d="M32 54 Q18 46 22 64 Q30 64 32 54" fill="#32836e"/>
+        </svg>`,
+      frog: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#edf7e6"/>
+          <circle cx="34" cy="36" r="11" fill="#6ab04c"/>
+          <circle cx="66" cy="36" r="11" fill="#6ab04c"/>
+          <circle cx="34" cy="35" r="5" fill="#fff"/>
+          <circle cx="66" cy="35" r="5" fill="#fff"/>
+          <circle cx="34" cy="35" r="2.5" fill="#1f2d18"/>
+          <circle cx="66" cy="35" r="2.5" fill="#1f2d18"/>
+          <ellipse cx="50" cy="58" rx="28" ry="20" fill="#6ab04c"/>
+          <ellipse cx="50" cy="64" rx="18" ry="11" fill="#b8e994"/>
+          <path d="M34 59 Q50 69 66 59" fill="none" stroke="#2f5e1e" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`,
+      hat: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#f7effd"/>
+          <path d="M28 64 Q48 16 74 64 Z" fill="#4a3163" stroke="#2d1d3d" stroke-width="3" stroke-linejoin="round"/>
+          <ellipse cx="50" cy="66" rx="34" ry="9" fill="#4a3163" stroke="#2d1d3d" stroke-width="3"/>
+          <path d="M34 56 Q50 62 66 56" fill="none" stroke="#e6a938" stroke-width="5" stroke-linecap="round"/>
+        </svg>`,
+      bow: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#fff0ed"/>
+          <path d="M50 50 L22 30 Q14 50 22 70 Z" fill="#d96b52" stroke="#8f3c2a" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M50 50 L78 30 Q86 50 78 70 Z" fill="#d96b52" stroke="#8f3c2a" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="50" cy="50" r="9" fill="#f0937d" stroke="#8f3c2a" stroke-width="3"/>
+        </svg>`,
+      wand: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#fff9e6"/>
+          <line x1="22" y1="78" x2="66" y2="34" stroke="#6b4423" stroke-width="7" stroke-linecap="round"/>
+          <polygon points="72,18 76,29 88,29 78,36 82,47 72,40 62,47 66,36 56,29 68,29" fill="#f2c94c" stroke="#c98a18" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="48" cy="24" r="3" fill="#f2c94c"/>
+          <circle cx="84" cy="58" r="2.5" fill="#e6a938"/>
+        </svg>`,
+      broom: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#fdf3e3"/>
+          <line x1="20" y1="22" x2="64" y2="66" stroke="#8b5a2b" stroke-width="8" stroke-linecap="round"/>
+          <path d="M58 60 L72 48 L88 78 L66 86 Z" fill="#e6a938" stroke="#996515" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>`,
+      dragon: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#fdeceb"/>
+          <path d="M25 60 Q20 26 52 30 Q74 32 76 58 Q74 78 48 76 Z" fill="#c94b3b" stroke="#7d251b" stroke-width="2.5"/>
+          <polygon points="36,30 42,16 49,29" fill="#f2b035"/>
+          <polygon points="52,29 59,16 65,31" fill="#f2b035"/>
+          <circle cx="44" cy="48" r="4" fill="#fff"/>
+          <circle cx="44" cy="48" r="2" fill="#2b120e"/>
+          <path d="M74 52 Q90 46 88 60 Q80 60 74 56" fill="#f2b035"/>
+          <path d="M40 64 Q52 70 62 62" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+      cauldron: () => `
+        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" rx="22" fill="#eef5f7"/>
+          <ellipse cx="50" cy="42" rx="28" ry="8" fill="#46a58d" stroke="#2d3436" stroke-width="3"/>
+          <path d="M22 42 Q18 82 50 82 Q82 82 78 42" fill="#3a3340" stroke="#221e26" stroke-width="3"/>
+          <circle cx="40" cy="28" r="5" fill="#7fd8c0"/>
+          <circle cx="58" cy="22" r="4" fill="#a2e8d4"/>
+          <circle cx="50" cy="34" r="3.5" fill="#7fd8c0"/>
+        </svg>`,
+      emotionFace: (type) => {
+        const cfg = {
+          happy: { bg: '#fff6d6', face: '#ffe082', mouth: 'M34 58 Q50 74 66 58', brows: '' },
+          sad: { bg: '#e8f1fb', face: '#ffd993', mouth: 'M36 68 Q50 54 64 68', brows: 'M30 40 L42 36 M70 40 L58 36' },
+          scared: { bg: '#f8e9f2', face: '#ffe2a6', mouth: 'M42 62 A8 8 0 1 0 58 62 A8 8 0 1 0 42 62', brows: 'M30 34 Q38 28 44 36 M70 34 Q62 28 56 36' },
+          proud: { bg: '#eaf7ee', face: '#ffd77a', mouth: 'M35 58 Q50 70 65 56', brows: 'M32 38 L44 38 M56 38 L68 38' }
+        }[type];
+        return `
+          <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <rect width="100" height="100" rx="22" fill="${cfg.bg}"/>
+            <circle cx="50" cy="52" r="30" fill="${cfg.face}" stroke="#c9973b" stroke-width="3"/>
+            ${cfg.brows ? `<path d="${cfg.brows}" fill="none" stroke="#5c4028" stroke-width="3" stroke-linecap="round"/>` : ''}
+            <circle cx="38" cy="46" r="4" fill="#3c2f2f"/>
+            <circle cx="62" cy="46" r="4" fill="#3c2f2f"/>
+            <path d="${cfg.mouth}" fill="none" stroke="#3c2f2f" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`;
+      }
+    };
+
+    /* =======================
+       AUDIO & HEBREW TTS
+       ======================= */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playChime(type = 'success') {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = type === 'success' ? [523.25, 659.25, 783.99] : type === 'win' ? [523.25, 659.25, 783.99, 1046.5] : [330, 294];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+        gain.gain.setValueAtTime(0.11, now + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.11);
+        osc.stop(now + i * 0.11 + 0.32);
+      });
+    }
+
+    let hebrewVoice = null;
+    function checkVoices() {
+      if (!('speechSynthesis' in window)) {
+        document.getElementById('ttsNotice').classList.remove('hidden');
+        return;
+      }
+      const voices = window.speechSynthesis.getVoices();
+      hebrewVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('he')) || null;
+      if (voices.length > 0 && !hebrewVoice) {
+        document.getElementById('ttsNotice').classList.remove('hidden');
+      } else if (hebrewVoice) {
+        document.getElementById('ttsNotice').classList.add('hidden');
+      }
+    }
+    if ('speechSynthesis' in window) {
+      checkVoices();
+      window.speechSynthesis.onvoiceschanged = checkVoices;
+    }
+
+    function speak(text) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      if (!hebrewVoice) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = hebrewVoice;
+      u.lang = 'he-IL';
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggle').textContent = soundEnabled ? '🔊' : '🔇';
+      if (!soundEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function launchConfetti() {
+      const colors = ['#e6a938', '#5b3b75', '#2e7d7b', '#d96b52', '#6ab04c'];
+      for (let i = 0; i < 30; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = colors[i % colors.length];
+        el.style.animationDuration = (1.6 + Math.random() * 1.2) + 's';
+        el.style.animationDelay = (Math.random() * 0.3) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+    }
+
+    /* =======================
+       GAME STATE & DATA
+       ======================= */
+    const state = {
+      completed: new Set(),
+      seqDifficulty: 'easy'
+    };
+
+    const GAMES = [
+      { id: 'vocab', title: 'מי מצא מה?', tag: 'אוצר מילים', icon: ART.hat, desc: 'התאימו חבר לחפץ שאבד' },
+      { id: 'sequence', title: 'מה קרה קודם?', tag: 'רצף וסיפור', icon: ART.broom, desc: 'סדרו את הסיפור לפי הסדר' },
+      { id: 'problem', title: 'אוי! מה נעשה?', tag: 'פתרון בעיות', icon: ART.dragon, desc: 'עזרו לפתור בעיות בדרך' },
+      { id: 'emotions', title: 'איך מרגישים?', tag: 'רגשות', icon: () => ART.emotionFace('happy'), desc: 'איך הדמות מרגישה עכשיו?' },
+      { id: 'rhyme', title: 'חרוזים על המטאטא', tag: 'פונולוגיה', icon: ART.cauldron, desc: 'מצאו מילים שמתחרזות' }
+    ];
+
+    function updateStars() {
+      document.getElementById('starsCount').textContent = state.completed.size;
+    }
+
+    function markComplete(gameId) {
+      state.completed.add(gameId);
+      updateStars();
+      playChime('win');
+      launchConfetti();
+    }
+
+    function tipBlock(text) {
+      return `
+        <details class="mt-5 bg-amber-50/90 border border-amber-200 rounded-2xl p-3 text-xs text-stone-700">
+          <summary class="cursor-pointer font-bold text-[#5b3b75] select-none">💡 טיפ למבוגר / לעבודה שפתית</summary>
+          <p class="mt-1.5 leading-relaxed">${text}</p>
+        </details>`;
+    }
+
+    function completionView(gameId, nextId) {
+      return `
+        <div class="storybook-card rounded-3xl p-6 text-center pop-in">
+          <div class="w-24 h-20 mx-auto mb-3">${ART.witchBroom()}</div>
+          <h2 class="font-title text-2xl font-bold text-[#5b3b75] mb-1">כל הכבוד! ⭐</h2>
+          <p class="text-base text-stone-700 mb-5">השלמתם את המשחק בהצלחה!</p>
+          <div class="flex flex-col gap-2.5">
+            ${nextId ? `<button onclick="startGame('${nextId}')" class="bg-[#5b3b75] text-white rounded-2xl py-3.5 font-bold shadow min-h-[52px] text-base">המשחק הבא ←</button>` : ''}
+            <button onclick="startGame('${gameId}')" class="choice-btn rounded-2xl py-3 font-bold text-[#5b3b75] min-h-[48px]">שחק שוב</button>
+            <button onclick="showMenu()" class="bg-[#e6a938] text-[#3c2f2f] rounded-2xl py-3 font-bold shadow min-h-[48px]">חזרה לתפריט</button>
+          </div>
+        </div>`;
+    }
+
+    function showMenu() {
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <section class="text-center mb-4 pop-in">
+          <div class="w-24 h-16 mx-auto mb-2">${ART.witchBroom()}</div>
+          <h2 class="font-title text-2xl font-extrabold text-[#5b3b75]">בואו נשחק עם המכשפה!</h2>
+          <p class="text-stone-600 text-sm mt-0.5">בחרו משחק מהסיפור</p>
+        </section>
+        <div class="flex flex-col gap-3">
+          ${GAMES.map(g => {
+            const done = state.completed.has(g.id);
+            return `
+              <button onclick="startGame('${g.id}')" class="storybook-card rounded-2xl p-3.5 flex items-center gap-3.5 text-right min-h-[82px] active:scale-[0.98]">
+                <div class="w-16 h-16 rounded-xl overflow-hidden shrink-0">${g.icon()}</div>
+                <div class="flex-1 min-w-0">
+                  <span class="inline-block text-[11px] font-bold bg-[#f3eafb] text-[#5b3b75] px-2 py-0.5 rounded-full mb-1">${g.tag}</span>
+                  <h3 class="font-title text-lg font-bold text-[#3c2f2f] leading-tight">${g.title}</h3>
+                  <p class="text-xs text-stone-600 truncate">${g.desc}</p>
+                </div>
+                <div class="text-xl shrink-0">${done ? '✅' : '‹'}</div>
+              </button>`;
+          }).join('')}
+        </div>`;
+    }
+
+    function startGame(id) {
+      initAudio();
+      if (id === 'vocab') renderVocabGame();
+      else if (id === 'sequence') renderSequenceGame();
+      else if (id === 'problem') renderProblemGame();
+      else if (id === 'emotions') renderEmotionsGame();
+      else if (id === 'rhyme') renderRhymeGame();
+    }
+
+    /* =======================
+       GAME 1: VOCABULARY
+       ======================= */
+    const VOCAB_QS = [
+      { prompt: 'מי מצא את הכובע של המכשפה שעף ברוח?', itemArt: ART.hat, options: [
+        { id: 'dog', label: 'הכלב', art: ART.dog },
+        { id: 'bird', label: 'הציפור', art: ART.bird },
+        { id: 'frog', label: 'הצפרדע', art: ART.frog }
+      ], answer: 'dog' },
+      { prompt: 'מי מצאה את הסרט האדום מהצמה?', itemArt: ART.bow, options: [
+        { id: 'cat', label: 'החתול', art: ART.cat },
+        { id: 'bird', label: 'הציפור', art: ART.bird },
+        { id: 'dog', label: 'הכלב', art: ART.dog }
+      ], answer: 'bird' },
+      { prompt: 'מי מצא את שרביט הקסמים ליד המים?', itemArt: ART.wand, options: [
+        { id: 'frog', label: 'הצפרדע', art: ART.frog },
+        { id: 'dog', label: 'הכלב', art: ART.dog },
+        { id: 'cat', label: 'החתול', art: ART.cat }
+      ], answer: 'frog' },
+      { prompt: 'מי טס עם המכשפה כבר בהתחלה?', itemArt: ART.broom, options: [
+        { id: 'cat', label: 'החתול', art: ART.cat },
+        { id: 'frog', label: 'הצפרדע', art: ART.frog },
+        { id: 'bird', label: 'הציפור', art: ART.bird }
+      ], answer: 'cat' }
+    ];
+
+    function renderVocabGame(step = 0) {
+      const app = document.getElementById('app');
+      if (step >= VOCAB_QS.length) {
+        markComplete('vocab');
+        app.innerHTML = completionView('vocab', 'sequence');
+        return;
+      }
+      const q = VOCAB_QS[step];
+      app.innerHTML = `
+        <div class="pop-in">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-title text-lg font-bold text-[#5b3b75]">מי מצא מה? (${step + 1}/${VOCAB_QS.length})</h2>
+            <button onclick="speak('${q.prompt}')" class="choice-btn rounded-xl px-3 py-1.5 text-sm font-bold min-h-[40px]">🔊 השמע</button>
+          </div>
+          <div class="storybook-card rounded-3xl p-4 text-center mb-4">
+            <div class="w-20 h-20 mx-auto mb-2">${q.itemArt()}</div>
+            <p class="text-lg font-bold leading-snug">${q.prompt}</p>
+            <p id="fb" class="mt-1.5 h-5 text-sm font-bold text-[#5b3b75]"></p>
+          </div>
+          <div class="grid grid-cols-1 gap-3">
+            ${q.options.map(o => `
+              <button onclick="checkVocab(this, '${o.id}', '${q.answer}', ${step})" class="choice-btn rounded-2xl p-3 flex items-center gap-4 min-h-[76px]">
+                <div class="w-16 h-16 shrink-0">${o.art()}</div>
+                <span class="font-bold text-xl">${o.label}</span>
+              </button>`).join('')}
+          </div>
+          ${tipBlock('עודדו משפט שלם: "הכלב מצא את הכובע".')}
+        </div>`;
+      speak(q.prompt);
+    }
+
+    function checkVocab(btn, picked, answer, step) {
+      const fb = document.getElementById('fb');
+      if (picked === answer) {
+        btn.classList.add('choice-correct');
+        fb.textContent = 'מעולה! נכון מאוד! ⭐';
+        playChime('success');
+        setTimeout(() => renderVocabGame(step + 1), 850);
+      } else {
+        btn.classList.add('choice-wrong');
+        fb.textContent = 'כמעט! בואו ננסה שוב';
+        playChime('wrong');
+        setTimeout(() => btn.classList.remove('choice-wrong'), 420);
+      }
+    }
+
+    /* =======================
+       GAME 2: SEQUENCING
+       ======================= */
+    const SEQ_EASY = [
+      { id: 1, label: 'החפצים עפים והחיות מצטרפות', art: ART.hat },
+      { id: 2, label: 'הדרקון מופיע ומפחיד', art: ART.dragon },
+      { id: 3, label: 'בונים מטאטא חדש בקדירה', art: ART.cauldron }
+    ];
+    const SEQ_HARD = [
+      { id: 1, label: 'המכשפה והחתול עפים ברוח', art: ART.witchBroom },
+      { id: 2, label: 'הכלב והציפור מוצאים חפצים', art: ART.dog },
+      { id: 3, label: 'הצפרדע קופצת והמטאטא נשבר', art: ART.frog },
+      { id: 4, label: 'הדרקון מופיע והחברים מצילים', art: ART.dragon },
+      { id: 5, label: 'מכינים מטאטא חדש ומרווח', art: ART.cauldron }
+    ];
+
+    let seqItems = [], seqPlaced = [], seqSelected = null;
+
+    function renderSequenceGame() {
+      const base = state.seqDifficulty === 'easy' ? SEQ_EASY : SEQ_HARD;
+      seqItems = [...base].sort(() => Math.random() - 0.5);
+      seqPlaced = new Array(base.length).fill(null);
+      seqSelected = null;
+      drawSequenceUI();
+      speak('בחרו תמונה מלמטה ואז לחצו על משבצת ממוספרת.');
+    }
+
+    function setSeqDifficulty(diff) {
+      state.seqDifficulty = diff;
+      renderSequenceGame();
+    }
+
+    function drawSequenceUI() {
+      const app = document.getElementById('app');
+      const usedIds = new Set(seqPlaced.filter(Boolean).map(i => i.id));
+      app.innerHTML = `
+        <div class="pop-in">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="font-title text-lg font-bold text-[#5b3b75]">מה קרה קודם?</h2>
+            <div class="flex gap-1.5">
+              <button onclick="setSeqDifficulty('easy')" class="px-3 py-1 rounded-xl text-xs font-bold border-2 ${state.seqDifficulty === 'easy' ? 'bg-[#5b3b75] text-white border-[#5b3b75]' : 'bg-white border-stone-300'}">קל</button>
+              <button onclick="setSeqDifficulty('hard')" class="px-3 py-1 rounded-xl text-xs font-bold border-2 ${state.seqDifficulty === 'hard' ? 'bg-[#5b3b75] text-white border-[#5b3b75]' : 'bg-white border-stone-300'}">מאתגר</button>
+            </div>
+          </div>
+
+          <p class="text-xs text-stone-600 mb-2.5 text-center">1. בחרו תמונה מלמטה &nbsp;•&nbsp; 2. לחצו על מספר</p>
+
+          <div class="flex flex-col gap-2 mb-4">
+            ${seqPlaced.map((item, idx) => `
+              <button onclick="placeInSlot(${idx})" class="slot-box rounded-2xl p-2.5 flex items-center gap-3 text-right ${seqSelected && !item ? 'slot-active' : ''}">
+                <span class="w-8 h-8 rounded-full bg-[#e6a938] text-[#3c2f2f] font-bold flex items-center justify-center text-sm shrink-0">${idx + 1}</span>
+                ${item ? `<div class="w-12 h-12 shrink-0">${item.art()}</div><span class="text-sm font-bold leading-tight">${item.label}</span>` : `<span class="text-xs text-stone-400">לחצו כאן כדי לשבץ שלב ${idx + 1}</span>`}
+              </button>`).join('')}
+          </div>
+
+          <div id="seqFb" class="text-center text-sm font-bold h-6 mb-2 text-[#5b3b75]"></div>
+
+          <div class="grid grid-cols-2 gap-2.5 mb-4">
+            ${seqItems.filter(i => !usedIds.has(i.id)).map(i => `
+              <button onclick="selectSeqCard(${i.id})" class="choice-btn rounded-2xl p-2.5 flex flex-col items-center gap-1.5 ${seqSelected === i.id ? 'choice-selected' : ''}">
+                <div class="w-14 h-14">${i.art()}</div>
+                <span class="text-xs font-bold text-center leading-tight">${i.label}</span>
+              </button>`).join('')}
+          </div>
+
+          <button onclick="checkSequence()" class="w-full bg-[#5b3b75] text-white font-bold py-3.5 rounded-2xl shadow min-h-[52px]">בדקו את הסדר ✓</button>
+          ${tipBlock('בקשו מהילד/ה לספר את הסיפור בעזרת: קודם, אחר כך, פתאום, בסוף.')}
+        </div>`;
+    }
+
+    function selectSeqCard(id) {
+      seqSelected = seqSelected === id ? null : id;
+      drawSequenceUI();
+    }
+
+    function placeInSlot(idx) {
+      if (seqSelected !== null) {
+        const card = seqItems.find(i => i.id === seqSelected);
+        seqPlaced[idx] = card;
+        seqSelected = null;
+        playChime('success');
+        drawSequenceUI();
+      } else if (seqPlaced[idx]) {
+        seqPlaced[idx] = null;
+        drawSequenceUI();
+      }
+    }
+
+    function checkSequence() {
+      const fb = document.getElementById('seqFb');
+      if (seqPlaced.some(x => x === null)) {
+        fb.textContent = 'מלאו את כל המשבצות לפני הבדיקה!';
+        return;
+      }
+      const isOk = seqPlaced.every((item, idx) => item.id === idx + 1);
+      if (isOk) {
+        markComplete('sequence');
+        document.getElementById('app').innerHTML = completionView('sequence', 'problem');
+      } else {
+        playChime('wrong');
+        fb.textContent = 'בואו ננסה שוב! לחצו על תמונה כדי להחזיר.';
+      }
+    }
+
+    /* =======================
+       GAME 3: PROBLEM SOLVING
+       ======================= */
+    const PROB_QS = [
+      { prompt: 'אוי! המטאטא נשבר! מה כדאי להכין בקדירה?', art: ART.broom, options: [
+        { id: 'new', label: 'מטאטא חדש וחזק לכולם', art: ART.cauldron },
+        { id: 'hat', label: 'עוד כובע קטן', art: ART.hat },
+        { id: 'bow', label: 'סרט חדש לשיער', art: ART.bow }
+      ], answer: 'new' },
+      { prompt: 'הדרקון מפחיד את המכשפה. איך החיות עוזרות?', art: ART.dragon, options: [
+        { id: 'sleep', label: 'הולכות לישון בשקט', art: () => ART.emotionFace('sad') },
+        { id: 'monster', label: 'מתאחדות יחד ומפחידות אותו!', art: ART.frog },
+        { id: 'fly', label: 'בורחות מהר הביתה', art: ART.bird }
+      ], answer: 'monster' }
+    ];
+
+    function renderProblemGame(step = 0) {
+      const app = document.getElementById('app');
+      if (step >= PROB_QS.length) {
+        markComplete('problem');
+        app.innerHTML = completionView('problem', 'emotions');
+        return;
+      }
+      const q = PROB_QS[step];
+      app.innerHTML = `
+        <div class="pop-in">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-title text-lg font-bold text-[#5b3b75]">אוי! מה נעשה? (${step + 1}/${PROB_QS.length})</h2>
+            <button onclick="speak('${q.prompt}')" class="choice-btn rounded-xl px-3 py-1.5 text-sm font-bold min-h-[40px]">🔊 השמע</button>
+          </div>
+          <div class="storybook-card rounded-3xl p-4 text-center mb-4">
+            <div class="w-20 h-20 mx-auto mb-2">${q.art()}</div>
+            <p class="text-lg font-bold leading-snug">${q.prompt}</p>
+            <p id="pfb" class="mt-1.5 h-5 text-sm font-bold text-[#5b3b75]"></p>
+          </div>
+          <div class="flex flex-col gap-3">
+            ${q.options.map(o => `
+              <button onclick="checkProb(this, '${o.id}', '${q.answer}', ${step})" class="choice-btn rounded-2xl p-3 flex items-center gap-3.5 text-right min-h-[76px]">
+                <div class="w-16 h-16 shrink-0">${o.art()}</div>
+                <span class="font-bold text-base leading-snug">${o.label}</span>
+              </button>`).join('')}
+          </div>
+          ${tipBlock('שאלו: למה החיות התאחדו יחד? ואיזה עוד פתרון יכול לעזור?')}
+        </div>`;
+      speak(q.prompt);
+    }
+
+    function checkProb(btn, picked, answer, step) {
+      const fb = document.getElementById('pfb');
+      if (picked === answer) {
+        btn.classList.add('choice-correct');
+        fb.textContent = 'איזה רעיון מצוין! ⭐';
+        playChime('success');
+        setTimeout(() => renderProblemGame(step + 1), 850);
+      } else {
+        btn.classList.add('choice-wrong');
+        fb.textContent = 'בואו ננסה שוב! חשבו מה יעזור יותר.';
+        playChime('wrong');
+        setTimeout(() => btn.classList.remove('choice-wrong'), 420);
+      }
+    }
+
+    /* =======================
+       GAME 4: EMOTIONS
+       ======================= */
+    const EMO_QS = [
+      { prompt: 'הכובע עף ברוח והמכשפה איבדה אותו. איך היא מרגישה?', art: ART.hat, options: [
+        { id: 'sad', label: 'עצובה / מודאגת' },
+        { id: 'proud', label: 'גאה' },
+        { id: 'happy', label: 'שמחה' }
+      ], answer: 'sad' },
+      { prompt: 'הדרקון הגדול מופיע פתאום! איך המכשפה מרגישה?', art: ART.dragon, options: [
+        { id: 'scared', label: 'מפוחדת' },
+        { id: 'happy', label: 'שמחה' },
+        { id: 'proud', label: 'גאה' }
+      ], answer: 'scared' },
+      { prompt: 'החברים בונים מטאטא חדש לכולם! איך הם מרגישים?', art: ART.cauldron, options: [
+        { id: 'sad', label: 'עצובים' },
+        { id: 'happy', label: 'שמחים וגאים' },
+        { id: 'scared', label: 'מפוחדים' }
+      ], answer: 'happy' }
+    ];
+
+    function renderEmotionsGame(step = 0) {
+      const app = document.getElementById('app');
+      if (step >= EMO_QS.length) {
+        markComplete('emotions');
+        app.innerHTML = completionView('emotions', 'rhyme');
+        return;
+      }
+      const q = EMO_QS[step];
+      app.innerHTML = `
+        <div class="pop-in">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-title text-lg font-bold text-[#5b3b75]">איך מרגישים? (${step + 1}/${EMO_QS.length})</h2>
+            <button onclick="speak('${q.prompt}')" class="choice-btn rounded-xl px-3 py-1.5 text-sm font-bold min-h-[40px]">🔊 השמע</button>
+          </div>
+          <div class="storybook-card rounded-3xl p-4 text-center mb-4">
+            <div class="w-20 h-20 mx-auto mb-2">${q.art()}</div>
+            <p class="text-lg font-bold leading-snug">${q.prompt}</p>
+            <p id="efb" class="mt-1.5 h-5 text-sm font-bold text-[#5b3b75]"></p>
+          </div>
+          <div class="flex flex-col gap-3">
+            ${q.options.map(o => `
+              <button onclick="checkEmo(this, '${o.id}', '${q.answer}', ${step})" class="choice-btn rounded-2xl p-3 flex items-center gap-4 min-h-[76px]">
+                <div class="w-16 h-16 shrink-0">${ART.emotionFace(o.id)}</div>
+                <span class="font-bold text-lg">${o.label}</span>
+              </button>`).join('')}
+          </div>
+          ${tipBlock('בקשו מהילד/ה להראות בפנים איך הדמות נראית!')}
+        </div>`;
+      speak(q.prompt);
+    }
+
+    function checkEmo(btn, picked, answer, step) {
+      const fb = document.getElementById('efb');
+      if (picked === answer) {
+        btn.classList.add('choice-correct');
+        fb.textContent = 'בדיוק! זיהיתם את הרגש! ⭐';
+        playChime('success');
+        setTimeout(() => renderEmotionsGame(step + 1), 850);
+      } else {
+        btn.classList.add('choice-wrong');
+        fb.textContent = 'בואו ננסה שוב!';
+        playChime('wrong');
+        setTimeout(() => btn.classList.remove('choice-wrong'), 420);
+      }
+    }
+
+    /* =======================
+       GAME 5: RHYMING
+       ======================= */
+    const RHYME_QS = [
+      { word: 'כּוֹבַע', art: ART.hat, options: ['שׂוֹבַע', 'מִטָּה', 'כַּף'], answer: 'שׂוֹבַע' },
+      { word: 'חָתוּל', art: ART.cat, options: ['בַּיִת', 'שַׁבְּלוּל', 'אוֹר'], answer: 'שַׁבְּלוּל' },
+      { word: 'כֶּלֶב', art: ART.dog, options: ['שֵׁלֶב', 'סֵפֶר', 'דֶּלֶת'], answer: 'שֵׁלֶב' }
+    ];
+
+    function renderRhymeGame(step = 0) {
+      const app = document.getElementById('app');
+      if (step >= RHYME_QS.length) {
+        markComplete('rhyme');
+        app.innerHTML = completionView('rhyme', null);
+        return;
+      }
+      const q = RHYME_QS[step];
+      const prompt = `איזו מילה מתחרזת עם ${q.word}?`;
+      app.innerHTML = `
+        <div class="pop-in">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-title text-lg font-bold text-[#5b3b75]">חרוזים (${step + 1}/${RHYME_QS.length})</h2>
+            <button onclick="speak('${prompt}')" class="choice-btn rounded-xl px-3 py-1.5 text-sm font-bold min-h-[40px]">🔊 השמע</button>
+          </div>
+          <div class="storybook-card rounded-3xl p-4 text-center mb-4">
+            <div class="w-20 h-20 mx-auto mb-2">${q.art()}</div>
+            <p class="text-base font-bold">איזו מילה מתחרזת עם <span class="text-[#5b3b75] text-2xl">${q.word}</span>?</p>
+            <p id="rfb" class="mt-1.5 h-5 text-sm font-bold text-[#5b3b75]"></p>
+          </div>
+          <div class="flex flex-col gap-3">
+            ${q.options.map(w => `
+              <button onclick="checkRhyme(this, '${w}', '${q.answer}', ${step})" class="choice-btn rounded-2xl py-5 font-title text-2xl font-bold text-[#3c2f2f] min-h-[72px]">
+                ${w}
+              </button>`).join('')}
+          </div>
+          ${tipBlock('הדגישו את הסוף של המילה בקול ("חתוּל – שבלוּל!").')}
+        </div>`;
+      speak(prompt);
+    }
+
+    function checkRhyme(btn, picked, answer, step) {
+      const fb = document.getElementById('rfb');
+      if (picked === answer) {
+        btn.classList.add('choice-correct');
+        fb.textContent = 'נהדר! זה באמת חרוז! ⭐';
+        playChime('success');
+        setTimeout(() => renderRhymeGame(step + 1), 850);
+      } else {
+        btn.classList.add('choice-wrong');
+        fb.textContent = 'בואו ננסה שוב! הקשיבו לסוף של המילה.';
+        playChime('wrong');
+        setTimeout(() => btn.classList.remove('choice-wrong'), 420);
+      }
+    }
+
+    showMenu();
+  </script>
+</body>
+</html>
